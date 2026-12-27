@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日本與東北亞近一個月大事｜區域專題互動頁</title>
+  <!-- Leaflet 地圖樣式 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #475569;
+      --primary: #0f4c81;
+      --border: #cbd5e1;
+      --pol: #2563eb;
+      --eco: #059669;
+      --sec: #dc2626;
+      --dis: #d97706;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 18px;
+      line-height: 1.65;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 24px 28px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    header h1 {
+      margin: 0 0 8px 0;
+      font-size: 2rem;
+    }
+    header p {
+      margin: 0;
+      font-size: 1.1rem;
+      opacity: 0.92;
+    }
+    .container {
+      max-width: 1360px;
+      margin: 24px auto;
+      padding: 0 20px;
+    }
+    .filters {
+      background: var(--card);
+      padding: 18px 22px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .filter-group label {
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    select, button.topic-btn {
+      font-size: 1rem;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      cursor: pointer;
+    }
+    button.topic-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+    @media (max-width: 960px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 14px 20px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+    #map {
+      height: 460px;
+      width: 100%;
+    }
+    .timeline {
+      max-height: 460px;
+      overflow-y: auto;
+      padding: 16px;
+    }
+    .event-card {
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--primary);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      cursor: pointer;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      background: #fff;
+    }
+    .event-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .event-card.active {
+      background: #eff6ff;
+      border-color: var(--primary);
+    }
+    .meta {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .badge {
+      color: #fff;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .badge-政治 { background: var(--pol); }
+    .badge-經濟 { background: var(--eco); }
+    .badge-安全 { background: var(--sec); }
+    .badge-災害 { background: var(--dis); }
+    .detail-box {
+      margin-top: 20px;
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 24px 28px;
+    }
+    .detail-box h2 {
+      margin-top: 0;
+      font-size: 1.65rem;
+      color: var(--primary);
+    }
+    .detail-section {
+      margin: 16px 0;
+      padding: 14px 18px;
+      border-radius: 8px;
+      background: #f8fafc;
+      border-left: 5px solid var(--primary);
+    }
+    .detail-section.tw {
+      background: #f0fdf4;
+      border-left-color: #16a34a;
+    }
+    .detail-section.discuss {
+      background: #fff7ed;
+      border-left-color: #ea580c;
+    }
+    .detail-section h3 {
+      margin: 0 0 6px 0;
+      font-size: 1.15rem;
+    }
+    a.source-link {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: underline;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      padding: 28px 20px 40px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>日本與東北亞近一個月大事</h1>
+  <p>專題期間：2026 年 11 月 27 日 ～ 12 月 27 日｜涵蓋日本、台灣、南韓、北韓、中國（共 12 件事件）</p>
+</header>
+
+<div class="container">
+  <!-- 篩選列 -->
+  <div class="filters">
+    <div class="filter-group">
+      <label for="countryFilter">國家／地區：</label>
+      <select id="countryFilter">
+        <option value="全部">全部（5 國／地區）</option>
+        <option value="日本">日本</option>
+        <option value="台灣">台灣</option>
+        <option value="南韓">南韓</option>
+        <option value="北韓">北韓</option>
+        <option value="中國">中國</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label>議題分類：</label>
+      <button class="topic-btn active" data-topic="全部">全部</button>
+      <button class="topic-btn" data-topic="政治">政治</button>
+      <button class="topic-btn" data-topic="經濟">經濟</button>
+      <button class="topic-btn" data-topic="安全">安全</button>
+      <button class="topic-btn" data-topic="災害">災害</button>
+    </div>
+  </div>
+
+  <!-- 地圖 + 時間軸 -->
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-header">事件發生地圖（點擊標記查看詳情）</div>
+      <div id="map"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">事件時間軸（由新到舊排列）</div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </div>
+
+  <!-- 詳情區 -->
+  <div class="detail-box" id="detailBox">
+    <p>請點擊地圖上的標記，或點選右側時間軸的任一事件，查看背景、影響、台灣關聯與課堂討論題。</p>
+  </div>
+</div>
+
+<footer>
+  資料整理：東北亞區域專題頁（繁體中文大字版）｜可依需求修改程式碼中的地區與時間範圍變數。
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // === 12 件示範事件資料（正式繳交前請依實際新聞連結與日期逐條核對替換） ===
+  const events = [
+    {
+      id: 1,
+      date: "2026-12-24",
+      country: "日本",
+      city: "東京",
+      lat: 35.6762,
+      lng: 139.6503,
+      topic: "經濟",
+      title: "日本銀行（央行）年底利率政策與匯率動向",
+      background: "面對國內物價壓力與日圓匯率波動，日本央行在年底貨幣政策會議上評估是否進一步調整利率水準，引發全球金融市場關注。",
+      impact: "日圓升貶直接牽動日本出口企業獲利、觀光消費成本，以及亞洲各國的資金流動。",
+      taiwan: "台灣與日本經貿及旅遊往來密切，日圓匯率變化將影響台灣旅客赴日消費力、台廠日本設備進口成本及半導體供應鏈定價。",
+      question: "如果你是日本企業主或台灣出口商，在日圓匯率劇烈波動時，你會採取哪些策略來降低風險？",
+      sourceName: "Reuters（路透社）",
+      sourceUrl: "https://www.reuters.com/"
+    },
+    {
+      id: 2,
+      date: "2026-12-21",
+      country: "日本",
+      city: "札幌（北海道）",
+      lat: 43.0618,
+      lng: 141.3545,
+      topic: "災害",
+      title: "日本北部冬季暴雪與交通中斷應變",
+      background: "強烈冬季氣團南下，北海道與日本海沿岸出現大範圍降雪，導致部分鐵路停駛、航班延誤與公路封閉。",
+      impact: "當地物流運輸與冬季觀光行程受阻，地方政府啟動除雪與避難支援機制。",
+      taiwan: "北海道是台灣冬季旅遊熱門目的地，航班延誤與交通中斷直接影響台灣旅行團與自由行旅客的行程安全。",
+      question: "面對極端冬季氣候日益頻繁，城市應如何平衡「防災安全」與「觀光經濟」的需求？",
+      sourceName: "NHK（日本放送協會）",
+      sourceUrl: "https://www3.nhk.or.jp/nhkworld/"
+    },
+    {
+      id: 3,
+      date: "2026-12-19",
+      country: "台灣",
+      city: "台北",
+      lat: 25.0330,
+      lng: 121.5654,
+      topic: "經濟",
+      title: "台日半導體與供應鏈韌性合作論壇",
+      background: "隨全球科技供應鏈重組，台日產官學界在年末檢視半導體材料、設備與先進封裝領域的合作進度。",
+      impact: "強化雙邊在高科技製造上的互補性，降低單一市場斷鏈風險。",
+      taiwan: "日本提供關鍵化學材料與精密設備，台灣具先進製程優勢，深化合作有助穩固台灣「矽盾」地位。",
+      question: "台日半導體合作高度互賴，若未來遇到地緣政治衝突，這種合作模式面臨的最大挑戰是什麼？",
+      sourceName: "中央社 CNA",
+      sourceUrl: "https://www.cna.com.tw/"
+    },
+    {
+      id: 4,
+      date: "2026-12-17",
+      country: "日本",
+      city: "那霸（沖繩）",
+      lat: 26.2124,
+      lng: 127.6809,
+      topic: "安全",
+      title: "西南諸島防衛整備與區域安全對話",
+      background: "日本持續檢討西南諸島的防災與防衛設施配置，強化偏遠離島的緊急應變與通訊能力。",
+      impact: "西南諸島位處東海與太平洋要衝，其安全部署牽動美日同盟與周邊海域的戰略平衡。",
+      taiwan: "沖繩與台灣距離極近，西南諸島的通訊、醫療與撤離整備，對台海發生緊急狀況時的區域穩定具高度關聯。",
+      question: "從沖繩居民的角度出發，地方發展觀光與強化國防安全之間，可能產生哪些衝突與共識？",
+      sourceName: "Kyodo News（共同社）",
+      sourceUrl: "https://english.kyodonews.net/"
+    },
+    {
+      id: 5,
+      date: "2026-12-15",
+      country: "南韓",
+      city: "首爾",
+      lat: 37.5665,
+      lng: 126.9780,
+      topic: "政治",
+      title: "南韓朝野預算與外交政策攻防",
+      background: "南韓政府與國會在年底就年度預算分配、民生對策及對日對美外交方針展開激烈討論。",
+      impact: "政局動態影響南韓經濟政策推動效率，也牽動韓日關係改善的延續性。",
+      taiwan: "南韓與台灣在半導體與面板產業具競爭關係，同時在印太區域安全上立場相近，其政經動向值得台灣關注。",
+      question: "當一個國家的內政高度對立時，應如何避免外交與國家安全政策出現劇烈擺盪？",
+      sourceName: "Yonhap News（韓聯社）",
+      sourceUrl: "https://en.yna.co.kr/"
+    },
+    {
+      id: 6,
+      date: "2026-12-13",
+      country: "中國",
+      city: "北京",
+      lat: 39.9042,
+      lng: 116.4074,
+      topic: "經濟",
+      title: "中國年底經濟工作會議與內需刺激政策",
+      background: "面對房市調整與消費動能不足，中國在年底會議提出來年財政與貨幣支持方向，試圖穩住經濟成長。",
+      impact: "中國經濟走向直接影響全球大宗商品需求、東亞製造業訂單與區域貿易量。",
+      taiwan: "中國仍是台灣重要的出口市場與台商生產據點之一，其內需強弱直接牽動台灣傳統產業與電子零組件接單。",
+      question: "面對中國經濟成長放緩，台灣企業應加速「分散市場」還是「深耕在地內需」？為什麼？",
+      sourceName: "Reuters（路透社）",
+      sourceUrl: "https://www.reuters.com/"
+    },
+    {
+      id: 7,
+      date: "2026-12-10",
+      country: "北韓",
+      city: "平壤",
+      lat: 39.0392,
+      lng: 125.7625,
+      topic: "安全",
+      title: "朝鮮半島軍事動態與飛彈監測警戒",
+      background: "北韓持續強調其國防現代化目標，並維持高頻率的軍事表態，引發美日韓三國加強情報共享與監測。",
+      impact: "升高東北亞安全緊張，促使日本與南韓持續強化飛彈防禦系統。",
+      taiwan: "若朝鮮半島與台海同時面臨安全壓力，將分散區域盟國的防衛資源，因此東北亞安全局勢連動性極高。",
+      question: "在面對核武與飛彈威脅時，「軍事嚇阻」與「外交談判」哪一種方式更能維持長期和平？",
+      sourceName: "AP News（美聯社）",
+      sourceUrl: "https://apnews.com/"
+    },
+    {
+      id: 8,
+      date: "2026-12-08",
+      country: "日本",
+      city: "福岡",
+      lat: 33.5902,
+      lng: 130.4017,
+      topic: "政治",
+      title: "九州地方創生與外國勞工政策討論",
+      background: "因高齡少子化加劇，九州地方政府與產業界呼籲進一步優化外國專業人才與技能實習生留任制度。",
+      impact: "關係到日本製造業、長照服務與半導體新廠區的人力供給穩定度。",
+      taiwan: "台灣同樣面臨少子化與缺工問題，日本放寬或調整外國人才政策的成敗，可作為台灣修法與社會融合的借鏡。",
+      question: "台灣與日本都在搶人才，我們應提供什麼條件才能吸引外國人才願意長期留下？",
+      sourceName: "Japan Times（日本時報）",
+      sourceUrl: "https://www.japantimes.co.jp/"
+    },
+    {
+      id: 9,
+      date: "2026-12-05",
+      country: "中國",
+      city: "上海",
+      lat: 31.2304,
+      lng: 121.4737,
+      topic: "安全",
+      title: "東海與周邊海域航行安全議題",
+      background: "東海周邊海空活動頻率升高，相關國家持續就航行自由、漁權與海警執法界線進行外交表態。",
+      impact: "增加區域海上誤判風險，各國加強海事溝通機制以防止意外升級。",
+      taiwan: "東海是台灣重要的海運與能源輸入航道，海域安全直接影響台灣的能源供應與外貿運輸。",
+      question: "當多個國家對同一片海域有不同主張時，如何建立有效的「避險機制」以防擦槍走火？",
+      sourceName: "BBC 中文網",
+      sourceUrl: "https://www.bbc.com/zhongwen/trad"
+    },
+    {
+      id: 10,
+      date: "2026-12-03",
+      country: "台灣",
+      city: "高雄",
+      lat: 22.6273,
+      lng: 120.3014,
+      topic: "災害",
+      title: "台灣南部地震防災演練與基礎設施檢視",
+      background: "年底進行大型區域防災演練，重點檢視交通樞紐、電力系統與科技園區的耐震應變能力。",
+      impact: "提升地方政府與企業面對強震時的復原速度，降低經濟損失。",
+      taiwan: "台灣與日本同處環太平洋地震帶，雙方長期交流防災科技、早期預警與災後重建經驗。",
+      question: "對居住在地震帶上的台灣與日本而言，除了建築耐震外，日常生活中最容易被忽略的防災準備是什麼？",
+      sourceName: "中央社 CNA",
+      sourceUrl: "https://www.cna.com.tw/"
+    },
+    {
+      id: 11,
+      date: "2026-12-01",
+      country: "南韓",
+      city: "釜山",
+      lat: 35.1796,
+      lng: 129.0756,
+      topic: "經濟",
+      title: "東北亞港灣物流數位化與航運合作",
+      background: "釜山港推動自動化貨櫃與智慧物流升級，試圖在全球航運重組中維持東北亞轉運樞紐地位。",
+      impact: "加劇日本、南韓、中國與台灣主要港口間的轉運競爭，也帶動綠色航運標準的採用。",
+      taiwan: "高雄港與釜山港具競爭關係，觀察南韓港灣數位化與減碳轉型，有助台灣提升國際航運競爭力。",
+      question: "在環保減碳要求越來越嚴格的情況下，傳統大型港口要如何兼顧「效率」與「永續」？",
+      sourceName: "Yonhap News（韓聯社）",
+      sourceUrl: "https://en.yna.co.kr/"
+    },
+    {
+      id: 12,
+      date: "2026-11-28",
+      country: "日本",
+      city: "熊本",
+      lat: 32.8031,
+      lng: 130.7079,
+      topic: "經濟",
+      title: "熊本半導體聚落帶動基礎建設與交通擴編",
+      background: "隨台日合作晶圓廠進駐，熊本周邊的道路擴寬、住宅供給、水資源管理與外語教育需求快速上升。",
+      impact: "成為日本地方經濟活化的代表案例，同時考驗當地環境承載力與基礎設施速度。",
+      taiwan: "熊本模式展現台灣企業海外設廠對當地社會的巨大影響力，也反映台日人才跨國移動的新趨勢。",
+      question: "高科技產業進駐地方城市時，除了帶來就業與稅收，可能對當地居民造成哪些生活不便？",
+      sourceName: "Nikkei Asia（日經亞洲）",
+      sourceUrl: "https://asia.nikkei.com/"
+    }
+  ];
+
+  // 狀態變數
+  let selectedCountry = "全部";
+  let selectedTopic = "全部";
+  let activeEventId = events[0].id;
+
+  // 初始化地圖
+  const map = L.map("map").setView([34.5, 128.0], 5);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 18,
+    attribution: "© OpenStreetMap"
+  }).addTo(map);
+  const markerLayer = L.layerGroup().addTo(map);
+
+  const topicColor = {
+    "政治": "#2563eb",
+    "經濟": "#059669",
+    "安全": "#dc2626",
+    "災害": "#d97706"
+  };
+
+  function getFilteredEvents() {
+    return events
+      .filter(e => selectedCountry === "全部" || e.country === selectedCountry)
+      .filter(e => selectedTopic === "全部" || e.topic === selectedTopic)
+      .sort((a, b) => b.date.localeCompare(a.date));
+  }
+
+  function renderDetail(event) {
+    const box = document.getElementById("detailBox");
+    if (!event) {
+      box.innerHTML = "<p>目前篩選條件下沒有符合的事件，請調整國家或議題篩選。</p>";
+      return;
+    }
+    box.innerHTML = `
+      <div class="meta">
+        <span class="badge badge-${event.topic}">${event.topic}</span>
+        <strong>${event.country}・${event.city}</strong>
+        <span>｜資料日期：${event.date}</span>
+      </div>
+      <h2>${event.title}</h2>
+
+      <div class="detail-section">
+        <h3>事件背景</h3>
+        <p>${event.background}</p>
+      </div>
+
+      <div class="detail-section">
+        <h3>可能影響</h3>
+        <p>${event.impact}</p>
+      </div>
+
+      <div class="detail-section tw">
+        <h3>與台灣的關聯</h3>
+        <p>${event.taiwan}</p>
+      </div>
+
+      <div class="detail-section discuss">
+        <h3>課堂討論題</h3>
+        <p><strong>${event.question}</strong></p>
+      </div>
+
+      <p>參考來源：<a class="source-link" href="${event.sourceUrl}" target="_blank" rel="noopener">${event.sourceName}</a>（日期：${event.date}）</p>
+    `;
+  }
+
+  function render() {
+    const filtered = getFilteredEvents();
+    const timeline = document.getElementById("timeline");
+    markerLayer.clearLayers();
+    timeline.innerHTML = "";
+
+    if (filtered.length > 0 && !filtered.some(e => e.id === activeEventId)) {
+      activeEventId = filtered[0].id;
+    }
+
+    filtered.forEach(e => {
+      // 地圖標記
+      const marker = L.circleMarker([e.lat, e.lng], {
+        radius: e.id === activeEventId ? 12 : 9,
+        fillColor: topicColor[e.topic] || "#0f4c81",
+        color: "#ffffff",
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.9
+      }).addTo(markerLayer);
+
+      marker.bindPopup(`<strong>${e.country}・${e.city}</strong><br>${e.title}`);
+      marker.on("click", () => {
+        activeEventId = e.id;
+        render();
+        map.panTo([e.lat, e.lng]);
+      });
+
+      // 時間軸卡片
+      const card = document.createElement("div");
+      card.className = "event-card" + (e.id === activeEventId ? " active" : "");
+      card.style.borderLeftColor = topicColor[e.topic] || "#0f4c81";
+      card.innerHTML = `
+        <div class="meta">
+          <span>${e.date}</span>
+          <span class="badge badge-${e.topic}">${e.topic}</span>
+          <strong>${e.country}・${e.city}</strong>
+        </div>
+        <div><strong>${e.title}</strong></div>
+      `;
+      card.addEventListener("click", () => {
+        activeEventId = e.id;
+        render();
+        map.setView([e.lat, e.lng], 6);
+      });
+      timeline.appendChild(card);
+    });
+
+    const activeEvent = filtered.find(e => e.id === activeEventId);
+    renderDetail(activeEvent);
+  }
+
+  // 綁定篩選事件
+  document.getElementById("countryFilter").addEventListener("change", (e) => {
+    selectedCountry = e.target.value;
+    render();
+  });
+
+  document.querySelectorAll(".topic-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".topic-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      selectedTopic = btn.dataset.topic;
+      render();
+    });
+  });
+
+  render();
+</script>
+</body>
+</html>
